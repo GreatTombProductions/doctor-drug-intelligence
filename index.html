@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor-Payment Drug Intelligence</title>
+    <meta name="description" content="See what drugs the companies paying your doctor actually make — adverse events, pricing, brand vs generic markup. 737K doctors, 1,781 companies, 744 drugs.">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: #0a0a0f;
+            color: #e0e0e8;
+            min-height: 100vh;
+            padding: 2rem 1rem;
+        }
+        .container { max-width: 960px; margin: 0 auto; }
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 0.3rem;
+            color: #fff;
+        }
+        .subtitle {
+            color: #888;
+            font-size: 0.9rem;
+            margin-bottom: 1.5rem;
+        }
+        .subtitle a { color: #6688cc; text-decoration: none; }
+        .subtitle a:hover { text-decoration: underline; }
+
+        .stats-bar {
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+            padding: 1rem 1.2rem;
+            background: #12121a;
+            border-radius: 8px;
+            border: 1px solid #1e1e2e;
+        }
+        .stat { text-align: center; }
+        .stat-value { font-size: 1.3rem; font-weight: 700; color: #cc7744; }
+        .stat-label { font-size: 0.75rem; color: #666; text-transform: uppercase; letter-spacing: 0.03em; }
+
+        .tabs {
+            display: flex;
+            gap: 0;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid #2a2a3a;
+        }
+        .tab {
+            padding: 0.7rem 1.5rem;
+            cursor: pointer;
+            color: #888;
+            font-size: 0.9rem;
+            font-weight: 500;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+        .tab:hover { color: #bbb; }
+        .tab.active {
+            color: #cc7744;
+            border-bottom-color: #cc7744;
+        }
+
+        .search-box {
+            position: relative;
+            margin-bottom: 1rem;
+        }
+        .search-box input {
+            width: 100%;
+            padding: 0.9rem 1.2rem;
+            font-size: 1rem;
+            border: 1px solid #2a2a3a;
+            border-radius: 8px;
+            background: #12121a;
+            color: #e0e0e8;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .search-box input:focus { border-color: #4466aa; }
+        .search-box input::placeholder { color: #555; }
+
+        .results {
+            margin-top: 1rem;
+        }
+        .result-count {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 0.8rem;
+        }
+
+        .result-card {
+            background: #12121a;
+            border: 1px solid #1e1e2e;
+            border-radius: 8px;
+            padding: 1rem 1.2rem;
+            margin-bottom: 0.6rem;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .result-card:hover { border-color: #3a3a5a; }
+
+        .result-name {
+            font-weight: 600;
+            font-size: 1rem;
+            color: #e8e8f0;
+            margin-bottom: 0.3rem;
+        }
+        .result-meta {
+            font-size: 0.8rem;
+            color: #888;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+        }
+        .result-meta span { white-space: nowrap; }
+        .drug-badge {
+            background: #1a2a1a;
+            color: #66aa66;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        .no-drug-badge {
+            background: #1a1a2a;
+            color: #6666aa;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+        }
+
+        /* Detail view */
+        .detail-view {
+            display: none;
+        }
+        .detail-view.active {
+            display: block;
+        }
+        .back-btn {
+            background: none;
+            border: none;
+            color: #6688cc;
+            cursor: pointer;
+            font-size: 0.9rem;
+            padding: 0.5rem 0;
+            margin-bottom: 1rem;
+        }
+        .back-btn:hover { text-decoration: underline; }
+
+        .detail-header {
+            margin-bottom: 1.5rem;
+        }
+        .detail-name {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 0.3rem;
+        }
+        .detail-meta {
+            font-size: 0.85rem;
+            color: #888;
+        }
+        .detail-total {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #cc7744;
+            margin: 0.5rem 0;
+        }
+
+        .section {
+            margin-bottom: 1.5rem;
+        }
+        .section-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #999;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.8rem;
+            padding-bottom: 0.3rem;
+            border-bottom: 1px solid #1e1e2e;
+        }
+
+        .company-row {
+            background: #12121a;
+            border: 1px solid #1e1e2e;
+            border-radius: 8px;
+            padding: 1rem 1.2rem;
+            margin-bottom: 0.6rem;
+        }
+        .company-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 0.5rem;
+        }
+        .company-name {
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: #e0e0e8;
+        }
+        .company-amount {
+            font-weight: 600;
+            color: #cc7744;
+            font-size: 0.95rem;
+        }
+
+        .drug-row {
+            background: #0d1a0d;
+            border: 1px solid #1a2a1a;
+            border-radius: 6px;
+            padding: 0.8rem 1rem;
+            margin-top: 0.5rem;
+            margin-left: 1rem;
+        }
+        .drug-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 0.3rem;
+        }
+        .drug-name {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #88cc88;
+        }
+        .drug-brand {
+            font-size: 0.8rem;
+            color: #66aa66;
+        }
+        .drug-stats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            font-size: 0.8rem;
+            color: #999;
+            margin-top: 0.3rem;
+        }
+        .drug-stats .warn { color: #cc6644; }
+        .drug-stats .price { color: #88aacc; }
+        .drug-stats .markup { color: #ccaa44; font-weight: 600; }
+
+        .reactions-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.3rem;
+            margin-top: 0.3rem;
+        }
+        .reaction-tag {
+            background: #1a1a0d;
+            color: #aaaa66;
+            padding: 0.1rem 0.4rem;
+            border-radius: 3px;
+            font-size: 0.7rem;
+        }
+
+        /* Company detail view */
+        .spec-row, .state-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.4rem 0;
+            font-size: 0.85rem;
+            border-bottom: 1px solid #1a1a2a;
+        }
+        .spec-row:last-child, .state-row:last-child { border-bottom: none; }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+
+        .disclaimer {
+            margin-top: 2rem;
+            padding: 1rem;
+            background: #12121a;
+            border: 1px solid #2a2a1a;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            color: #888;
+            line-height: 1.5;
+        }
+        .disclaimer strong { color: #ccaa44; }
+
+        .payment-types {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.3rem;
+            margin-top: 0.5rem;
+        }
+        .pt-tag {
+            background: #1a1a2a;
+            color: #8888cc;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+        }
+
+        .fda-matched {
+            background: #1a2a1a;
+            color: #66aa66;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.7rem;
+        }
+        .fda-unmatched {
+            background: #2a1a1a;
+            color: #aa6666;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.7rem;
+        }
+
+        footer {
+            margin-top: 3rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #1e1e2e;
+            font-size: 0.75rem;
+            color: #555;
+            text-align: center;
+        }
+        footer a { color: #6688cc; text-decoration: none; }
+        footer a:hover { text-decoration: underline; }
+
+        @media (max-width: 600px) {
+            body { padding: 1rem 0.5rem; }
+            h1 { font-size: 1.4rem; }
+            .stats-bar { gap: 1rem; padding: 0.8rem; }
+            .stat-value { font-size: 1.1rem; }
+            .tab { padding: 0.6rem 1rem; font-size: 0.85rem; }
+            .drug-row { margin-left: 0.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Doctor-Payment Drug Intelligence</h1>
+        <p class="subtitle">
+            What drugs do the companies paying your doctor actually make?
+            <br>Combining <a href="https://greattombproductions.github.io/doctor-payments/">CMS Open Payments</a>,
+            <a href="https://greattombproductions.github.io/drug-side-effects/">FDA Adverse Events</a>,
+            <a href="https://greattombproductions.github.io/drug-prices/">NADAC Drug Pricing</a>,
+            and FDA drug approval data.
+        </p>
+
+        <div class="stats-bar" id="statsBar">
+            <div class="stat">
+                <div class="stat-value" id="statDoctors">--</div>
+                <div class="stat-label">Doctors</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value" id="statDrugLinked">--</div>
+                <div class="stat-label">With Drug Data</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value" id="statCompanies">--</div>
+                <div class="stat-label">Companies</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value" id="statDrugs">--</div>
+                <div class="stat-label">Drug Profiles</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value" id="statPayments">--</div>
+                <div class="stat-label">Total Payments</div>
+            </div>
+        </div>
+
+        <div id="searchView">
+            <div class="tabs">
+                <div class="tab active" data-mode="doctor" onclick="switchTab('doctor')">Search by Doctor</div>
+                <div class="tab" data-mode="company" onclick="switchTab('company')">Search by Company</div>
+            </div>
+
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Type a doctor's last name..." autocomplete="off">
+            </div>
+
+            <div class="results" id="results">
+                <div class="result-count" id="resultCount"></div>
+                <div id="resultList"></div>
+            </div>
+        </div>
+
+        <div class="detail-view" id="detailView">
+            <button class="back-btn" onclick="showSearch()">&larr; Back to results</button>
+            <div id="detailContent"></div>
+        </div>
+
+        <div class="disclaimer">
+            <strong>Important context:</strong> This tool shows publicly available data about financial relationships
+            between healthcare providers and pharmaceutical/medical device companies. Payments include consulting fees,
+            meals, travel, research, and royalties — many are routine professional interactions. Financial relationships
+            do not necessarily indicate improper prescribing. Drug adverse event counts reflect raw FDA reports, not
+            confirmed causal relationships. Consider discussing medication options with your healthcare provider.
+            <br><br>
+            Sources: CMS Open Payments (2024), FDA FAERS, NADAC, FDA drugsFDA.
+        </div>
+
+        <footer>
+            Data: <a href="https://openpaymentsdata.cms.gov/">CMS Open Payments</a> |
+            <a href="https://open.fda.gov/apis/drug/event/">FDA FAERS</a> |
+            <a href="https://data.medicaid.gov/dataset/dfa2ab14-06c2-457a-9e36-5cb6d80f8d93">NADAC</a> |
+            <a href="https://open.fda.gov/apis/drug/drugsfda/">FDA drugsFDA</a>
+            <br>
+            No tracking. No cookies. Runs entirely in your browser.
+            <br><br>
+            <a href="https://greattombproductions.github.io/quest-board/">More tools</a>
+        </footer>
+    </div>
+
+    <script>
+    const DATA_BASE = 'data';
+    const DOCTOR_PAYMENTS_BASE = 'https://greattombproductions.github.io/doctor-payments/data';
+
+    let currentMode = 'doctor';
+    let searchCache = {};
+    let bridgeData = null;
+    let drugCache = {};
+    let meta = null;
+    let debounceTimer = null;
+
+    async function init() {
+        try {
+            const resp = await fetch(`${DATA_BASE}/meta.json`);
+            meta = await resp.json();
+            document.getElementById('statDoctors').textContent = fmt(meta.total_doctors);
+            document.getElementById('statDrugLinked').textContent = fmt(meta.doctors_with_drug_data);
+            document.getElementById('statCompanies').textContent = fmt(meta.total_companies);
+            document.getElementById('statDrugs').textContent = fmt(meta.drug_profiles);
+            document.getElementById('statPayments').textContent = '$' + fmtB(meta.total_payments);
+
+            // Preload bridge
+            const bridgeResp = await fetch(`${DATA_BASE}/bridge.json`);
+            bridgeData = await bridgeResp.json();
+        } catch (e) {
+            console.error('Init failed:', e);
+        }
+
+        document.getElementById('searchInput').addEventListener('input', onSearchInput);
+        document.getElementById('searchInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                e.target.value = '';
+                document.getElementById('resultList').innerHTML = '';
+                document.getElementById('resultCount').textContent = '';
+            }
+        });
+    }
+
+    function fmt(n) {
+        if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+        if (n >= 1e3) return (n / 1e3).toFixed(0) + 'K';
+        return n.toLocaleString();
+    }
+
+    function fmtB(n) {
+        if (n >= 1e9) return (n / 1e9).toFixed(1) + 'B';
+        if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+        return n.toLocaleString();
+    }
+
+    function fmtMoney(n) {
+        if (n >= 1e6) return '$' + (n / 1e6).toFixed(1) + 'M';
+        if (n >= 1e3) return '$' + (n / 1e3).toFixed(1) + 'K';
+        return '$' + n.toFixed(0);
+    }
+
+    function switchTab(mode) {
+        currentMode = mode;
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelector(`.tab[data-mode="${mode}"]`).classList.add('active');
+
+        const input = document.getElementById('searchInput');
+        input.value = '';
+        input.placeholder = mode === 'doctor'
+            ? "Type a doctor's last name..."
+            : "Type a company name...";
+        document.getElementById('resultList').innerHTML = '';
+        document.getElementById('resultCount').textContent = '';
+        input.focus();
+    }
+
+    function onSearchInput(e) {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => doSearch(e.target.value.trim()), 150);
+    }
+
+    async function doSearch(query) {
+        if (query.length < 2) {
+            document.getElementById('resultList').innerHTML = '';
+            document.getElementById('resultCount').textContent = '';
+            return;
+        }
+
+        const folder = currentMode === 'doctor' ? 'doctors' : 'companies';
+        const firstChar = query[0].toLowerCase();
+        const letter = /[a-z]/.test(firstChar) ? firstChar : '_';
+        const cacheKey = `${folder}/${letter}`;
+
+        if (!searchCache[cacheKey]) {
+            try {
+                const resp = await fetch(`${DATA_BASE}/${folder}/${letter}.json`);
+                if (!resp.ok) { searchCache[cacheKey] = []; }
+                else { searchCache[cacheKey] = await resp.json(); }
+            } catch {
+                searchCache[cacheKey] = [];
+            }
+        }
+
+        const data = searchCache[cacheKey];
+        const q = query.toLowerCase();
+        const matches = data.filter(d => d.n.toLowerCase().includes(q));
+        const shown = matches.slice(0, 50);
+
+        document.getElementById('resultCount').textContent =
+            `${matches.length.toLocaleString()} results${matches.length > 50 ? ' (showing first 50)' : ''}`;
+
+        const list = document.getElementById('resultList');
+        list.innerHTML = shown.map(d => {
+            if (currentMode === 'doctor') {
+                return `<div class="result-card" onclick="showDoctorDetail('${d.h}')">
+                    <div class="result-name">${esc(d.n)}</div>
+                    <div class="result-meta">
+                        <span>${fmtMoney(d.t)} total</span>
+                        ${d.s ? `<span>${esc(d.s)}</span>` : ''}
+                        ${d.l ? `<span>${esc(d.l)}</span>` : ''}
+                        ${d.dr ? '<span class="drug-badge">Drug data available</span>' : ''}
+                    </div>
+                </div>`;
+            } else {
+                return `<div class="result-card" onclick="showCompanyDetail('${d.h}')">
+                    <div class="result-name">${esc(d.n)}</div>
+                    <div class="result-meta">
+                        <span>${fmtMoney(d.t)} total payments</span>
+                        <span>${d.dc.toLocaleString()} doctors</span>
+                        ${d.nd ? `<span class="drug-badge">${d.nd} linked drugs</span>` : ''}
+                        ${d.m ? '<span class="fda-matched">FDA matched</span>' : '<span class="fda-unmatched">No drug link</span>'}
+                    </div>
+                </div>`;
+            }
+        }).join('');
+    }
+
+    async function loadDrugProfile(genericName) {
+        const letter = genericName[0].toLowerCase();
+        const cacheKey = `drugs/${letter}`;
+        if (!drugCache[cacheKey]) {
+            try {
+                const resp = await fetch(`${DATA_BASE}/drugs/${letter}.json`);
+                if (resp.ok) drugCache[cacheKey] = await resp.json();
+                else drugCache[cacheKey] = {};
+            } catch {
+                drugCache[cacheKey] = {};
+            }
+        }
+        return drugCache[cacheKey][genericName] || null;
+    }
+
+    async function showDoctorDetail(hash) {
+        document.getElementById('searchView').style.display = 'none';
+        document.getElementById('detailView').classList.add('active');
+        document.getElementById('detailContent').innerHTML = '<div class="loading">Loading doctor details...</div>';
+
+        // Fetch from doctor-payments project
+        const shard = hash.substring(0, 2);
+        let doc;
+        try {
+            const resp = await fetch(`${DOCTOR_PAYMENTS_BASE}/d/${shard}.json`);
+            if (!resp.ok) throw new Error('Not found');
+            const data = await resp.json();
+            doc = data[hash];
+        } catch (e) {
+            document.getElementById('detailContent').innerHTML =
+                '<div class="loading">Could not load doctor details. The doctor-payments data source may be unavailable.</div>';
+            return;
+        }
+
+        if (!doc) {
+            document.getElementById('detailContent').innerHTML =
+                '<div class="loading">Doctor not found.</div>';
+            return;
+        }
+
+        // Build company rows with drug enrichment
+        let companiesHtml = '';
+        for (const co of doc.co) {
+            const coName = co[0];
+            const coAmount = co[1];
+
+            let drugsHtml = '';
+            const drugNames = bridgeData ? (bridgeData[coName] || []) : [];
+
+            if (drugNames.length > 0) {
+                const profiles = [];
+                for (const gn of drugNames) {
+                    const p = await loadDrugProfile(gn);
+                    if (p) profiles.push(p);
+                }
+
+                // Sort by adverse events
+                profiles.sort((a, b) => (b.ae || 0) - (a.ae || 0));
+
+                for (const p of profiles.slice(0, 8)) {
+                    drugsHtml += renderDrugRow(p);
+                }
+            }
+
+            companiesHtml += `
+                <div class="company-row">
+                    <div class="company-header">
+                        <span class="company-name">${esc(coName)}</span>
+                        <span class="company-amount">${fmtMoney(coAmount)}</span>
+                    </div>
+                    ${drugNames.length > 0
+                        ? `<div style="font-size:0.75rem;color:#66aa66;margin-bottom:0.3rem">${drugNames.length} known drug${drugNames.length > 1 ? 's' : ''}</div>`
+                        : '<div style="font-size:0.75rem;color:#666">No drug link (may be a device/service company)</div>'}
+                    ${drugsHtml}
+                </div>`;
+        }
+
+        // Payment types
+        let ptHtml = '';
+        if (doc.pt && doc.pt.length > 0) {
+            ptHtml = '<div class="payment-types">' +
+                doc.pt.map(pt => `<span class="pt-tag">${esc(pt[0])}: ${fmtMoney(pt[1])}</span>`).join('') +
+                '</div>';
+        }
+
+        document.getElementById('detailContent').innerHTML = `
+            <div class="detail-header">
+                <div class="detail-name">${esc(doc.n)}</div>
+                <div class="detail-meta">
+                    ${doc.s ? esc(doc.s) : ''}
+                    ${doc.c && doc.st ? ` &middot; ${esc(doc.c)}, ${esc(doc.st)}` : ''}
+                    &middot; ${doc.nc || doc.co.length} companies
+                </div>
+                <div class="detail-total">${fmtMoney(doc.t)}</div>
+                <div style="font-size:0.85rem;color:#888">total payments received (2024)</div>
+                ${ptHtml}
+            </div>
+
+            <div class="section">
+                <div class="section-title">Companies &amp; Their Drugs</div>
+                ${companiesHtml}
+            </div>
+        `;
+    }
+
+    function renderDrugRow(p) {
+        let statsHtml = '';
+        if (p.ae) statsHtml += `<span class="warn">${p.ae.toLocaleString()} adverse event reports</span>`;
+        if (p.d) statsHtml += `<span class="warn">${p.d.toLocaleString()} deaths reported</span>`;
+        if (p.h) statsHtml += `<span class="warn">${p.h.toLocaleString()} hospitalizations</span>`;
+        if (p.bp) statsHtml += `<span class="price">Brand: $${p.bp.toFixed(2)}/${p.b ? 'unit' : 'unit'}</span>`;
+        if (p.gp) statsHtml += `<span class="price">Generic: $${p.gp.toFixed(2)}/unit</span>`;
+        if (p.m) statsHtml += `<span class="markup">${p.m}x markup</span>`;
+
+        let reactionsHtml = '';
+        if (p.r && p.r.length > 0) {
+            reactionsHtml = '<div class="reactions-list">' +
+                p.r.map(r => `<span class="reaction-tag">${esc(r)}</span>`).join('') +
+                '</div>';
+        }
+
+        return `
+            <div class="drug-row">
+                <div class="drug-header">
+                    <span class="drug-name">${esc(p.g)}</span>
+                    ${p.b ? `<span class="drug-brand">${esc(p.b)}</span>` : ''}
+                </div>
+                <div class="drug-stats">${statsHtml}</div>
+                ${reactionsHtml}
+            </div>`;
+    }
+
+    async function showCompanyDetail(hash) {
+        document.getElementById('searchView').style.display = 'none';
+        document.getElementById('detailView').classList.add('active');
+        document.getElementById('detailContent').innerHTML = '<div class="loading">Loading company details...</div>';
+
+        const shard = hash.substring(0, 2);
+        let company;
+        try {
+            const resp = await fetch(`${DATA_BASE}/c/${shard}.json`);
+            if (!resp.ok) throw new Error('Not found');
+            const data = await resp.json();
+            company = data[hash];
+        } catch (e) {
+            document.getElementById('detailContent').innerHTML =
+                '<div class="loading">Could not load company details.</div>';
+            return;
+        }
+
+        if (!company) {
+            document.getElementById('detailContent').innerHTML =
+                '<div class="loading">Company not found.</div>';
+            return;
+        }
+
+        // Drugs section
+        let drugsHtml = '';
+        if (company.drugs && company.drugs.length > 0) {
+            drugsHtml = '<div class="section"><div class="section-title">Drug Portfolio</div>';
+            for (const d of company.drugs) {
+                drugsHtml += renderDrugRow(d);
+            }
+            drugsHtml += '</div>';
+        } else {
+            drugsHtml = `<div class="section">
+                <div class="section-title">Drug Portfolio</div>
+                <div style="color:#666;font-size:0.85rem;padding:0.5rem 0">
+                    ${company.fda
+                        ? 'FDA-matched but no drugs with available safety/pricing data in our database.'
+                        : 'Not matched to FDA drug database. This may be a medical device, service, or specialty company.'}
+                </div>
+            </div>`;
+        }
+
+        // Specialties section
+        let specsHtml = '';
+        if (company.specs && company.specs.length > 0) {
+            specsHtml = '<div class="section"><div class="section-title">Top Specialties Paid</div>';
+            for (const s of company.specs) {
+                specsHtml += `<div class="spec-row">
+                    <span>${esc(s.s)} <span style="color:#666">(${s.d.toLocaleString()} doctors)</span></span>
+                    <span style="color:#cc7744">${fmtMoney(s.a)}</span>
+                </div>`;
+            }
+            specsHtml += '</div>';
+        }
+
+        // States section
+        let statesHtml = '';
+        if (company.states && company.states.length > 0) {
+            statesHtml = '<div class="section"><div class="section-title">Top States</div>';
+            for (const s of company.states) {
+                statesHtml += `<div class="state-row">
+                    <span>${esc(s.st)}</span>
+                    <span style="color:#cc7744">${fmtMoney(s.a)}</span>
+                </div>`;
+            }
+            statesHtml += '</div>';
+        }
+
+        document.getElementById('detailContent').innerHTML = `
+            <div class="detail-header">
+                <div class="detail-name">${esc(company.n)}</div>
+                <div class="detail-meta">
+                    ${company.dc.toLocaleString()} doctors paid
+                    ${company.fda ? ' &middot; <span class="fda-matched">FDA matched</span>' : ''}
+                </div>
+                <div class="detail-total">${fmtMoney(company.t)}</div>
+                <div style="font-size:0.85rem;color:#888">total payments to physicians (2024)</div>
+            </div>
+            ${drugsHtml}
+            ${specsHtml}
+            ${statesHtml}
+        `;
+    }
+
+    function showSearch() {
+        document.getElementById('searchView').style.display = 'block';
+        document.getElementById('detailView').classList.remove('active');
+        document.getElementById('searchInput').focus();
+    }
+
+    function esc(s) {
+        if (!s) return '';
+        const d = document.createElement('div');
+        d.textContent = s;
+        return d.innerHTML;
+    }
+
+    init();
+    </script>
+</body>
+</html>

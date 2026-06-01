@@ -1,0 +1,17 @@
+{
+  "total_doctors": 737701,
+  "doctors_with_drug_data": 599592,
+  "total_companies": 1781,
+  "companies_matched_fda": 582,
+  "companies_with_drug_profiles": 426,
+  "drug_profiles": 1076,
+  "total_payments": 3307289279.0,
+  "data_sources": {
+    "doctor_payments": "CMS Open Payments 2024",
+    "drug_safety": "FDA FAERS via openFDA (top 80 drugs)",
+    "drug_pricing": "CMS NADAC (National Average Drug Acquisition Cost)",
+    "company_bridge": "FDA drugsFDA (approved drug applications)"
+  },
+  "built": "2026-06-02",
+  "doctor_detail_source": "https://greattombproductions.github.io/doctor-payments/data"
+}
